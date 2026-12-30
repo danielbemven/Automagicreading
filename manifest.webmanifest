@@ -1,0 +1,10 @@
+{
+  "name": "Snabbläsaren", "short_name": "Snabbläsaren", "lang": "sv",
+  "description": "Läs böcker ett ord i taget, i egen takt och skönt ljus.",
+  "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#b9b8bd", "theme_color": "#a9b0be",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

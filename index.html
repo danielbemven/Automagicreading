@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<title>Snabbläsaren</title>
+<meta name="claude:search" content="Snabbläsare på svenska som visar en bok ett ord i taget (RSVP, som Spritz) i en lugn ruta under en mörkblå läslampa mot en disig himmel. Man öppnar egna böcker som EPUB, PDF, Word eller text, väljer bok och kapitel, ställer hastighet i ord per minut och styr med start, paus, stopp, tillbaka och framåt. Läsljuset har dag, kväll och natt med ljusstyrka och värme.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a9b0be">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snabbläsaren"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+@font-face{font-family:Literata;font-weight:200 900;font-display:swap;src:url(fonts/literata-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:Literata;font-weight:200 900;font-display:swap;src:url(fonts/literata-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(fonts/figtree-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(fonts/figtree-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden;-webkit-text-size-adjust:100%}
+body::before,body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+body::before{background:radial-gradient(circle at 104% 42%,var(--hill1) 0 min(30vw,240px),transparent calc(min(30vw,240px) + 2px)),radial-gradient(ellipse 100% 46% at 108% 106%,var(--hill2) 0 99.5%,transparent)}
+body::after{background:#0b1220;opacity:var(--dark)}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:var(--btn);padding:0 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--btn2)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:currentColor;display:block;flex:none}
+
+header{--btn:var(--card);--btn2:var(--card);display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,calc(50% - 300px)) 0;z-index:2;align-items:center}
+header button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;flex:1;min-height:52px;text-align:left;line-height:1.2;border-radius:16px;color:var(--cardink);box-shadow:0 5px 12px #1b26402e}
+header button:hover{filter:brightness(.97)}
+claude-share{color:var(--cardink)}claude-share:not(:defined){display:none}
+header button small{font-size:13px;opacity:.8}
+header button span{width:100%;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lightBtn{flex:none;align-items:center;font-size:13px;gap:2px}
+#lightBtn[aria-expanded=true]{background:var(--acc);color:var(--onacc)}
+
+#stage{position:relative;container-type:size;display:flex;flex-direction:column;align-items:center;padding:0 16px;overflow:hidden}
+#lamp{height:124px;flex:none;margin-top:-6px;z-index:1;overflow:visible}
+#cone{position:absolute;top:99px;bottom:0;left:50%;width:min(150%,1000px);transform:translateX(-50%);background:linear-gradient(var(--glow),transparent 70%);clip-path:polygon(calc(50% - var(--lw,74px)) 0,calc(50% + var(--lw,74px)) 0,82% 100%,18% 100%);opacity:var(--beam);pointer-events:none}
+#box{position:relative;z-index:1;flex:none;width:min(100%,600px);height:clamp(120px,38cqh,230px);margin-top:18px;border-radius:18px;background:var(--paper);color:var(--word);box-shadow:0 8px 20px var(--shade);cursor:pointer;overflow:hidden;font-family:Literata,Georgia,serif;font-weight:500;user-select:none;-webkit-user-select:none;transition:background .3s}
+#box::before,#box::after{content:"";position:absolute;left:var(--px,36%);width:2px;margin-left:-1px;height:13%;background:var(--piv);opacity:.55}
+#box::before{top:0}#box::after{bottom:0}
+#box.plain::before,#box.plain::after{display:none}
+#word{position:absolute;left:0;top:50%;white-space:pre;line-height:1;will-change:transform}
+#word b{font-weight:inherit;color:var(--piv)}.plain #word b{color:inherit}
+#ctx{z-index:1;flex:1;width:min(100%,600px);margin:26px 0 8px;overflow:hidden;font:17px/1.6 Literata,Georgia,serif;transition:opacity .25s;-webkit-mask:linear-gradient(#000 75%,transparent);mask:linear-gradient(#000 75%,transparent)}
+#ctx p{margin:0}
+#ctx span{cursor:pointer;border-radius:4px;padding:2px 0}
+#ctx .now{background:var(--acc);color:var(--onacc);padding:2px 4px}
+.playing #ctx{opacity:0;pointer-events:none}
+@container (max-height:360px){#lamp{height:64px;margin-top:-12px}#cone{top:41px;--lw:38px}#box{margin-top:12px}}
+@container (max-height:230px){#lamp{display:none}#cone{display:none}#box{height:min(150px,calc(100cqh - 36px))}#ctx{display:none}}
+
+#dock{background:linear-gradient(var(--table2),var(--table) 45%);border-radius:26px 26px 0 0;padding:18px max(16px,calc(50% - 300px)) max(14px,env(safe-area-inset-bottom,0px));display:grid;gap:8px;z-index:2}
+#dock button{border-radius:15px;box-shadow:0 4px 10px #0b122038}
+.row{display:flex;align-items:center;gap:10px}
+.info{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.info span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.info span:last-child{flex:none}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;width:100%;height:34px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--v,0%),var(--btn2) var(--v,0%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--v,0%),var(--btn2) var(--v,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--ink)}
+#pos{height:28px}
+#speed button{width:44px;padding:0;font-size:24px;line-height:1;flex:none}
+#wpmOut{flex:none;width:108px;text-align:center;background:var(--btn);border-radius:17px;line-height:34px;height:34px;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}#wpmOut b{font-size:19px;font-weight:600}
+#keys{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr;gap:8px}
+#keys button{min-height:62px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:500}
+#keys #play{background:var(--acc);color:var(--onacc);font-size:16px;font-weight:600}
+
+#light{max-height:clamp(120px,100vh - 460px,42vh);overflow-y:auto;display:grid;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--btn2)}
+.seg{display:flex;gap:6px;flex:1}.seg button{flex:1;padding:0 6px}
+.seg [aria-pressed=true]{background:var(--ink)!important;color:var(--table)}
+#light label.row>span,#light .row>span{flex:none;width:94px;font-size:15px}
+#light input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:var(--acc)}
+#light .chk{min-height:44px}
+
+dialog{border:0;box-shadow:0 20px 50px #0b122066;padding:0;margin:auto;width:min(100% - 24px,560px);max-height:min(88%,760px);border-radius:22px;background:var(--sheet);color:var(--sink);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#0009}
+dialog>div:first-child{display:flex;justify-content:space-between;align-items:center;padding:14px 10px 6px 20px}
+dialog h2{font:600 26px/1.1 Literata,Georgia,serif;margin:0}
+dialog button{--btn:var(--sbtn);--btn2:var(--sbtn2)}
+.list{overflow-y:auto;padding:8px 12px 12px;display:grid;gap:6px;align-content:start}
+.it{display:flex;gap:6px}
+.it>button:first-child{flex:1;min-height:54px;padding:8px 12px;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center}
+.it>button:first-child>*{overflow-wrap:anywhere}
+.it b{font-weight:600}.it small{font-size:14px;opacity:.85}.it i{font-style:normal;font-size:14px;font-variant-numeric:tabular-nums}
+.it [aria-current=true]{background:var(--sacc);color:var(--onsacc)}
+.it>button+button{flex:none;font-size:14px}
+.add{padding:12px 20px 20px;display:grid;gap:10px;border-top:1px solid var(--sbtn2)}
+.add p{margin:0;font-size:14px}
+.big{background:var(--sacc)!important;color:var(--onsacc);font-weight:600;min-height:50px}
+#msg{font-size:15px;font-weight:500}
+textarea,#pTitle{width:100%;border:1px solid var(--sink);border-radius:10px;background:transparent;padding:10px 12px;font-size:16px}
+textarea{height:120px;resize:vertical;display:block}
+#paste[open]{display:grid;gap:8px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+#paste>*+*{margin-top:8px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(76px + env(safe-area-inset-top,0px));z-index:5;background:var(--ink);color:var(--table);border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);font-size:15px}
+#toast button{background:none;font-weight:600;text-decoration:underline}
+body.drop #box{outline:4px dashed var(--acc);outline-offset:4px}
+@media(max-height:560px) and (min-width:640px){#keys button{min-height:46px;flex-direction:row;gap:8px}#dock{gap:4px;padding-block:6px}header{padding-block:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header>
+  <button id="bookBtn" aria-haspopup="dialog"><small>Välj bok</small><span id="bookName">…</span></button>
+  <button id="chapBtn" aria-haspopup="dialog"><small>Välj kapitel</small><span id="chapName">…</span></button>
+  <button id="lightBtn" aria-expanded="false" aria-controls="light"><svg class="i" viewBox="0 0 24 24"><path d="M11 2h2v4.1A8 8 0 0 1 20 14H4a8 8 0 0 1 7-7.9zM9 16h6a3 3 0 0 1-6 0zM4.5 18l1.6 1-1.7 2.8-1.6-1zM19.5 18l-1.6 1 1.7 2.8 1.6-1z"/></svg>Läsljus</button>
+  <claude-share></claude-share>
+</header>
+
+<main id="stage">
+  <div id="cone"></div>
+  <svg id="lamp" viewBox="0 0 180 124" aria-hidden="true">
+    <defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2=".5"><stop offset="0" stop-color="var(--lamp2)"/><stop offset=".3" stop-color="var(--lamp)"/><stop offset="1" stop-color="var(--lamp3)"/></linearGradient></defs>
+    <path d="M90 -400V32" stroke="var(--lamp3)" stroke-width="6"/>
+    <path d="M78 30q12-3 24 0l4 18H74z" fill="url(#lg)"/>
+    <path d="M10 106C14 66 48 44 90 44s76 22 80 62z" fill="url(#lg)"/>
+    <ellipse cx="90" cy="106" rx="80" ry="4.5" fill="var(--rim)"/>
+    <path d="M76 107a14 13 0 0 0 28 0z" fill="var(--bulb)"/>
+  </svg>
+  <div id="box" title="Tryck för start eller paus"><div id="word"></div></div>
+  <div id="ctx" aria-label="Texten runt ordet"></div>
+</main>
+
+<section id="dock" aria-label="Uppspelning">
+  <div id="light" hidden>
+    <div class="row"><span>Ljus</span><div class="seg" id="mode"><button data-v="dag">Dag</button><button data-v="kvall">Kväll</button><button data-v="natt">Natt</button></div></div>
+    <label class="row"><span>Ljusstyrka</span><input type="range" id="bright" min="55" max="100"></label>
+    <label class="row"><span>Värme</span><input type="range" id="warm" min="0" max="100"></label>
+    <label class="row"><span>Ordstorlek</span><input type="range" id="size" min="60" max="160" step="5"></label>
+    <div class="row"><span>Hoppa med</span><div class="seg" id="hop"><button data-v="ord">Ord</button><button data-v="tio">Tio ord</button><button data-v="mening">Mening</button></div></div>
+    <label class="row chk"><input type="checkbox" id="focus">Färga en bokstav i ordet att fästa blicken på</label>
+    <label class="row chk"><input type="checkbox" id="rhythm">Stanna lite längre vid punkt, komma och långa ord</label>
+  </div>
+  <div class="info"><span id="pct"></span><span id="left"></span></div>
+  <input type="range" id="pos" min="0" max="0" aria-label="Plats i boken">
+  <div class="row" id="speed"><button id="slower" aria-label="Långsammare">−</button><input type="range" id="wpm" min="60" max="900" step="10" aria-label="Hastighet, ord per minut"><button id="faster" aria-label="Snabbare">+</button><span id="wpmOut"></span></div>
+  <div id="keys">
+    <button id="back"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14L3 12zM21 5v14l-9-7z"/></svg>Tillbaka</button>
+    <button id="play"><svg class="i" viewBox="0 0 24 24"><path id="playIcon" d="M7 4l13 8-13 8z"/></svg><span id="playTxt">Start</span></button>
+    <button id="stop"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg>Stopp</button>
+    <button id="fwd"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14l9-7zM3 5v14l9-7z"/></svg>Framåt</button>
+  </div>
+</section>
+
+<dialog id="books" aria-labelledby="bh"><div><h2 id="bh">Välj bok</h2><button data-close>Stäng</button></div>
+  <div class="list" id="bookList"></div>
+  <div class="add">
+    <div id="msg" role="status" hidden></div>
+    <button class="big" id="pick">Öppna en bokfil</button>
+    <input type="file" id="file" hidden multiple accept=".epub,.pdf,.docx,.txt,.md,.html,.htm,application/epub+zip,application/pdf,text/plain">
+    <p>EPUB, PDF, Word eller text. Boken stannar på din enhet.</p>
+    <details id="paste"><summary>Klistra in text i stället</summary>
+      <input id="pTitle" placeholder="Titel" aria-label="Titel"><textarea id="pText" placeholder="Klistra in texten här" aria-label="Text"></textarea><button class="big" id="pAdd">Lägg till texten</button></details>
+  </div></dialog>
+<dialog id="chaps" aria-labelledby="ch"><div><h2 id="ch">Välj kapitel</h2><button data-close>Stäng</button></div><div class="list" id="chapList"></div></dialog>
+<div id="toast" role="status" hidden><span></span><button>Ångra</button></div>
+
+<script src="import.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const S = { mode: 'dag', bright: 100, warm: 15, size: 100, hop: 'mening', focus: true, rhythm: true, wpm: 250, ...store.get('las-set', {}) };
+if (S.theme !== 2) Object.assign(S, { theme: 2, mode: 'dag', bright: 100, warm: 15 });   // nytt tema: börja om med dess eget ljus
+const saveS = () => store.set('las-set', S);
+
+// ---- Böcker sparade i webbläsaren (IndexedDB) ----
+const mem = { books: new Map(), meta: new Map() };
+let volatile = false;
+const dbp = new Promise(ok => {
+  try {
+    const r = indexedDB.open('snabblasaren', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('books', { keyPath: 'id' }); r.result.createObjectStore('meta', { keyPath: 'id' }); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => { volatile = true; ok(null); };
+  } catch { volatile = true; ok(null); }
+});
+const tx = async (mode, fn) => {
+  const d = await dbp;
+  if (!d) return null;
+  return new Promise((ok, no) => { const t = d.transaction(['books', 'meta'], mode), r = fn(t); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); });
+};
+const saveBook = async (book, meta) => {
+  mem.meta.set(meta.id, meta);
+  try { if (!await dbp) throw 0; await tx('readwrite', t => { t.objectStore('books').put(book); t.objectStore('meta').put(meta); }); }
+  catch { volatile = true; mem.books.set(book.id, book); }
+};
+const loadBook = async id => id === 'intro' ? INTRO : mem.books.get(id) || await tx('readonly', t => t.objectStore('books').get(id)).catch(() => null);
+const dropBook = async id => { mem.books.delete(id); mem.meta.delete(id); await tx('readwrite', t => { t.objectStore('books').delete(id); t.objectStore('meta').delete(id); }).catch(() => {}); };
+
+const INTRO = { id: 'intro', title: 'Så läser du här', author: 'En kort introduktion', ...(() => {
+  const b = readText(`# Låt blicken vila
+
+När vi läser på en vanlig sida hoppar ögonen hela tiden. De far längs raden, stannar till, letar sig tillbaka och söker upp nästa rad.
+
+Här behöver de inte flytta sig alls. Orden kommer till dig, ett i taget, på samma plats i rutan. Den färgade bokstaven visar var du kan fästa blicken.
+
+Sänk axlarna, andas lugnt och låt orden komma.
+
+# Hitta din fart
+
+Börja i en takt som känns nästan för lätt. Tvåhundrafemtio ord i minuten är ungefär som vanlig tyst läsning. När det flyter på kan du öka lite i taget med plusknappen.
+
+Tappade du tråden? Tryck på tillbaka, så får du meningen en gång till. När du pausar visas texten runt ordet, och du kan trycka på vilket ord som helst för att fortsätta därifrån.
+
+# Öppna din egen bok
+
+Tryck på Välj bok högst upp och öppna en fil. Kapitlen följer med, och appen kommer ihåg var du slutade.
+
+Trevlig läsning!`, 'Så läser du här');
+  return { paras: b.paras, chapters: b.chapters };
+})() };
+
+// ---- Bok till ord ----
+const ABBR = /^(t\.?ex|bl\.?a|d\.?v\.?s|m\.?m|o\.?s\.?v|s\.?k|f\.?d|p\.?g\.?a|kl|nr|ca|dr|prof|st|mr|mrs|ms|resp|jfr|fig|kap|[a-zåäö])\.$/i;
+const END = /[.!?…]["'”’»)\]]*$/;
+function prepare(b) {
+  const W = [], par = [], sen = [], wt = [];
+  b.paras.forEach((p, pi) => {
+    par.push(W.length);
+    let first = true, end = true;
+    for (let t of p.replace(/([a-zà-öø-ÿ])([—–])(?=[a-zà-öø-ÿ])/gi, '$1$2 ').split(/\s+/)) {
+      if (!t) continue;
+      if (!/[\p{L}\p{N}]/u.test(t) && !first) { W[W.length - 1] += ' ' + t; end ||= END.test(t); continue; }
+      if (end) sen.push(W.length);
+      end = END.test(t) && !ABBR.test(t.replace(/^["'”’»(\[]+/, ''));
+      W.push(t); wt.push(1 + Math.max(0, Math.min(t.length, 20) - 8) * .06 + (end ? .9 : /[,;:–—]["'”’»)]*$/.test(t) ? .4 : 0));
+      first = false;
+    }
+    if (W.length) wt[W.length - 1] += .5;
+  });
+  // Delat med medelvikten håller den inställda hastigheten i snitt
+  const mean = wt.reduce((a, x) => a + x, 0) / wt.length;
+  return { ...b, W, par, sen, wt: wt.map(x => x / mean), ch: b.chapters.map(c => ({ t: c.t, i: Math.min(par[c.p], W.length - 1) })) };
+}
+const floor = (a, i, f = x => x) => { let l = 0, h = a.length; while (l < h) { const m = (l + h) >> 1; f(a[m]) <= i ? l = m + 1 : h = m; } return Math.max(0, l - 1); };
+
+// ---- Läsaren ----
+let B = null, i = 0, playing = false, timer = 0, due = 0, warmup = 0, posMap = store.get('las-pos', {});
+const cv = document.createElement('canvas').getContext('2d');
+const FONT = 'Literata, Georgia, serif';
+const pivotAt = (chars) => {
+  let a = 0; while (a < chars.length - 1 && !/[\p{L}\p{N}]/u.test(chars[a])) a++;
+  const n = chars.filter(c => /[\p{L}\p{N}]/u.test(c)).length;
+  return Math.min(chars.length - 1, a + (n < 2 ? 0 : n < 6 ? 1 : n < 10 ? 2 : n < 14 ? 3 : 4));
+};
+let boxW = 0, boxH = 0;
+function drawWord() {
+  if (!B || !boxW) return;
+  const c = Array.from(B.W[i]), k = pivotAt(c), l = c.slice(0, k).join(''), m = c[k], r = c.slice(k + 1).join('');
+  let fs = Math.min(boxW * .125, boxH * .36, 62) * S.size / 100;
+  cv.font = `500 ${fs}px ${FONT}`;
+  const w = s => cv.measureText(s).width, wl = w(l), wm = w(m), wr = w(r), pad = 14, px = boxW * .36;
+  const q = S.focus ? Math.min(1, (px - pad) / (wl + wm / 2), (boxW - px - pad) / (wr + wm / 2)) : Math.min(1, (boxW - pad * 2) / (wl + wm + wr));
+  const x = S.focus ? px - (wl + wm / 2) * q : (boxW - (wl + wm + wr) * q) / 2;
+  const el = $('word'), b = document.createElement('b');
+  b.textContent = m; el.replaceChildren(l, b, r);
+  el.style.fontSize = fs * q + 'px'; el.style.transform = `translate(${x}px,-50%)`;
+}
+function drawCtx() {
+  if (playing || !B) return;
+  const p = floor(B.par, i), a = Math.max(B.par[p], B.sen[Math.max(0, floor(B.sen, i) - 1)]), z = Math.min(B.W.length, a + 130);
+  const f = document.createElement('p'); let q = p;
+  for (let n = a; n < z; n++) {
+    if (n > a && B.par[q + 1] === n) { q++; f.append(document.createElement('br')); }
+    const s = document.createElement('span'); s.textContent = B.W[n]; s.dataset.i = n; if (n === i) s.className = 'now';
+    f.append(s, ' ');
+  }
+  $('ctx').replaceChildren(f); $('ctx').scrollTop = 0;
+}
+const fill = e => e.style.setProperty('--v', (e.value - e.min) / ((e.max - e.min) || 1) * 100 + '%');
+const put = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+const span = m => m < 59.5 ? Math.max(1, Math.round(m)) + ' min' : `${Math.floor(Math.round(m) / 60)} h ${Math.round(m) % 60} min`;
+const chap = () => floor(B.ch, i, c => c.i);
+function drawInfo() {
+  const n = B.W.length, c = chap(), end = B.ch[c + 1]?.i ?? n;
+  put('chapName', B.ch[c].t);
+  put('pct', `${n < 2 ? 100 : Math.floor(i / (n - 1) * 100)} % av boken`);
+  put('left', `Kvar: kapitlet ${span((end - i) / S.wpm)}, boken ${span((n - i) / S.wpm)}`);
+  $('pos').value = i; fill($('pos'));
+}
+let savedAt = 0;
+function savePos(force) {
+  if (!B || (!force && Date.now() - savedAt < 2000)) return;
+  savedAt = Date.now(); posMap[B.id] = { i, n: B.W.length, at: savedAt }; store.set('las-pos', posMap); store.set('las-last', B.id);
+}
+function go(n, force = true) { i = Math.max(0, Math.min(B.W.length - 1, n)); drawWord(); drawCtx(); drawInfo(); savePos(force); }
+
+const dur = () => 60000 / S.wpm * (S.rhythm ? B.wt[i] : 1) * (warmup > 0 ? 1 + warmup-- * .2 : 1);
+function arm() { clearTimeout(timer); const now = performance.now(); due = Math.max(now - 40, due) + dur(); timer = setTimeout(tick, due - now); }
+function tick() {
+  if (i >= B.W.length - 1) { pause(); toast('Boken är slut.'); return; }
+  go(i + 1, false); arm();
+}
+function play() {
+  if (!B || playing) return;
+  if (i >= B.W.length - 1) go(0);
+  hideToast(); showLight(false);
+  playing = true; warmup = 4; due = performance.now(); ui(); drawWord(); arm(); awake(true);
+}
+function pause() { if (!playing) return; playing = false; clearTimeout(timer); ui(); go(i); awake(false); }
+function ui() {
+  document.body.classList.toggle('playing', playing);
+  $('playTxt').textContent = playing ? 'Paus' : 'Start';
+  $('playIcon').setAttribute('d', playing ? 'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z' : 'M7 4l13 8-13 8z');
+}
+const toggle = () => playing ? pause() : play();
+// Efter ett hopp under läsning börjar tiden om för det nya ordet
+const jump = n => { go(n); if (playing) { due = performance.now(); warmup = 2; arm(); } };
+function hop(d) {
+  if (!B) return;
+  if (S.hop !== 'mening') return jump(i + d * (S.hop === 'tio' ? 10 : 1));
+  const s = floor(B.sen, i);
+  if (d > 0) return jump(B.sen[s + 1] ?? B.W.length - 1);
+  jump(i - B.sen[s] > 2 ? B.sen[s] : B.sen[Math.max(0, s - 1)]);
+}
+function stop() {
+  if (!B) return;
+  pause(); const old = i, id = B.id, c = B.ch[chap()];
+  if (old === c.i) return;
+  go(c.i); toast('Tillbaka till kapitlets början.', () => { if (B.id === id) go(old); });
+}
+let tt = 0;
+const hideToast = () => { $('toast').hidden = true; };
+function toast(t, undo) {
+  $('toast').firstElementChild.textContent = t; const b = $('toast').lastElementChild;
+  b.textContent = undo ? 'Ångra' : 'OK'; b.onclick = () => { hideToast(); undo?.(); };
+  $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(hideToast, 7000);
+}
+
+// ---- Håll skärmen tänd medan man läser ----
+let lock = null, ns = null, lockBad = !navigator.wakeLock;
+function loadNS() {
+  if (ns) return;
+  try { delete Navigator.prototype.wakeLock; } catch {}   // så att NoSleep använder sin videoreserv
+  const s = document.createElement('script'); s.src = 'lib/NoSleep.min.js';
+  s.onload = () => { try { ns = new NoSleep(); if (playing) ns.enable()?.catch?.(() => {}); } catch {} };
+  document.head.append(s);
+}
+async function awake(on) {
+  try {
+    if (lockBad) { if (ns) on ? await ns.enable() : ns.disable(); else if (on) loadNS(); return; }
+    if (on) { const l = await navigator.wakeLock.request('screen'); if (playing) lock = l; else l.release(); }
+    else { lock?.release(); lock = null; }
+  } catch { if (on && !lockBad) { lockBad = true; loadNS(); } }
+}
+
+// ---- Läsljus ----
+const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+const mix = (a, b, t) => a.map((x, k) => x + (b[k] - x) * t), css = a => `rgb(${a.map(Math.round)})`, dim = (a, t) => a.map(x => x * t);
+const LIGHT = {
+  dag: { sky: 'radial-gradient(ellipse 75% 34% at 100% 22%,#ecdfd3,transparent),radial-gradient(ellipse 70% 26% at 0 24%,#98a2b4,transparent),radial-gradient(ellipse 80% 22% at 10% 58%,#d6ccc9,transparent),linear-gradient(#b9b8bd,#aeb4c0 45%,#c6c3c4 72%,#8e9ab0)', hill1: '#9ba2b059', hill2: '#7484a199',
+    ink: '#1e293d', card: '#f8efe7', cardink: '#26324a', table: '#2a3548', table2: '#455166', dink: '#fdf3ea', btn: '#3e4a62', btn2: '#5b667a',
+    paper: '#fdf4eb', hot: '#ffd9a6', word: '#1e293d', piv: '#b8431c', lamp: '#35435b', lamp2: '#56637a', lamp3: '#253046', beam: .95, acc: '#fcb28c', on: '#26324a' },
+  kvall: { sky: 'radial-gradient(ellipse 75% 34% at 100% 22%,#86707a,transparent),radial-gradient(ellipse 80% 24% at 8% 60%,#6f6a7c,transparent),linear-gradient(#4b566e,#57607a 45%,#6a6a7e 72%,#3f4b66)', hill1: '#3d496480', hill2: '#33405c99',
+    ink: '#fdf0e4', card: '#ecdccb', cardink: '#26324a', table: '#1d2638', table2: '#303b52', dink: '#fbe9da', btn: '#364259', btn2: '#535e74',
+    paper: '#f6e4cf', hot: '#ffc684', word: '#241f2b', piv: '#a3340f', lamp: '#2b374e', lamp2: '#48556d', lamp3: '#1c2538', beam: .8, acc: '#f7a67d', on: '#26324a' },
+  natt: { sky: 'radial-gradient(ellipse 75% 34% at 100% 22%,#1d2536,transparent),linear-gradient(#0e1420,#121929 60%,#0c111c)', hill1: '#1a233680', hill2: '#18213499',
+    ink: '#c4b0a2', card: '#222b3d', cardink: '#d9c3b2', table: '#0a0e17', table2: '#131a28', dink: '#c9b5a6', btn: '#1f283a', btn2: '#364056',
+    paper: '#1a2232', hot: '#2b2320', word: '#ecd3bf', piv: '#f79a6d', lamp: '#2a3448', lamp2: '#3b465c', lamp3: '#1b2334', beam: .22, acc: '#c97f5c', on: '#0e1420' }
+};
+function applyLight() {
+  const L = LIGHT[S.mode], b = S.bright / 100, w = S.warm / 100, night = S.mode === 'natt', r = document.body.style, set = (k, v) => r.setProperty('--' + k, v);
+  const paper = mix(hex(L.paper), hex(L.hot), w), glow = mix([255, 238, 208], [255, 190, 110], w);
+  for (const k of ['sky', 'hill1', 'hill2', 'ink', 'card', 'cardink', 'table', 'table2', 'btn', 'btn2', 'lamp', 'lamp2', 'lamp3', 'beam', 'acc']) set(k, L[k]);
+  set('onacc', L.on); set('beam', L.beam * b * b); set('dark', (1 - b) * (S.mode === 'dag' ? .3 : .7));
+  set('paper', css(night ? paper : dim(paper, b)));
+  set('word', css(night ? dim(mix(hex(L.word), [255, 160, 100], w * .6), b) : hex(L.word)));
+  set('piv', css(night ? dim(hex(L.piv), Math.max(.75, b)) : dim(hex(L.piv), b * b)));
+  set('rim', css(mix(glow, [255, 255, 255], .2))); set('bulb', css(mix(glow, [255, 255, 255], .55))); set('glow', css(glow)); set('shade', night ? '#0006' : '#1b264059');
+  set('sheet', night ? '#182031' : '#fdf4eb'); set('sink', night ? '#d9c3b2' : '#26324a'); set('sbtn', night ? '#242e42' : '#efe2d6'); set('sbtn2', night ? '#3a455c' : '#e0d0c2'); set('sacc', L.acc); set('onsacc', L.on);
+  r.colorScheme = S.mode === 'dag' ? 'light' : 'dark';
+  $('dock').style.setProperty('--ink', L.dink); $('dock').style.color = L.dink;
+}
+function showLight(on) { $('light').hidden = !on; $('lightBtn').setAttribute('aria-expanded', on); }
+function drawSet() {
+  for (const k of ['bright', 'warm', 'size', 'wpm']) { $(k).value = S[k]; fill($(k)); }
+  for (const k of ['focus', 'rhythm']) $(k).checked = S[k];
+  for (const k of ['mode', 'hop']) for (const b of $(k).children) b.setAttribute('aria-pressed', b.dataset.v === S[k]);
+  const n = document.createElement('b'); n.textContent = S.wpm; $('wpmOut').replaceChildren(n, ' ord/min');
+  $('box').classList.toggle('plain', !S.focus);
+}
+const change = (k, v) => { S[k] = v; saveS(); drawSet(); applyLight(); drawWord(); if (B) drawInfo(); };
+for (const k of ['bright', 'warm', 'size', 'wpm']) $(k).oninput = e => change(k, +e.target.value);
+for (const k of ['focus', 'rhythm']) $(k).onchange = e => change(k, e.target.checked);
+for (const k of ['mode', 'hop']) $(k).onclick = e => e.target.dataset.v && change(k, e.target.dataset.v);
+const speed = d => change('wpm', Math.max(60, Math.min(900, S.wpm + d)));
+
+// ---- Välj bok och kapitel ----
+function item(title, sub, side, current, onclick) {
+  const d = document.createElement('div'), b = document.createElement('button'), l = document.createElement('span');
+  d.className = 'it';
+  const t = document.createElement('b'); t.textContent = title; l.append(t);
+  if (sub) { const s = document.createElement('small'); s.textContent = sub; l.append(document.createElement('br'), s); }
+  const r = document.createElement('i'); r.textContent = side; b.append(l, r);
+  if (current) b.setAttribute('aria-current', true);
+  b.onclick = onclick; d.append(b); return d;
+}
+async function listBooks() {
+  const meta = new Map((await tx('readonly', t => t.objectStore('meta').getAll()).catch(() => null) || []).map(m => [m.id, m]));
+  mem.meta.forEach((m, id) => meta.set(id, m));
+  const seen = m => posMap[m.id]?.at || m.added;
+  const all = [...[...meta.values()].sort((a, b) => seen(b) - seen(a)), { id: 'intro', title: INTRO.title, author: INTRO.author }];
+  $('bookList').replaceChildren(...all.map(m => {
+    const p = posMap[m.id];
+    const d = item(m.title, m.author, p ? Math.floor(p.i / Math.max(1, p.n - 1) * 100) + ' %' : 'Ny', B?.id === m.id, async () => { if (await open(m.id)) $('books').close(); });
+    if (m.id !== 'intro') {
+      const x = document.createElement('button'); x.textContent = 'Ta bort'; x.setAttribute('aria-label', 'Ta bort ' + m.title);
+      x.onclick = async () => {
+        if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = 'Säker?'; return; }
+        await dropBook(m.id); if (B?.id === m.id) await open('intro');
+        delete posMap[m.id]; store.set('las-pos', posMap); listBooks();
+      };
+      d.append(x);
+    }
+    return d;
+  }));
+}
+function msg(t) { $('msg').hidden = !t; $('msg').textContent = t || ''; }
+async function open(id) {
+  const b = await loadBook(id);
+  if (!b) { if (id !== 'intro') msg('Boken finns inte kvar i webbläsaren. Öppna filen igen.'); return false; }
+  pause(); savePos(true);
+  B = prepare(b); $('bookName').textContent = B.title; $('pos').max = B.W.length - 1; hideToast();
+  go(posMap[id]?.i || 0); return true;
+}
+async function add(make) {
+  const b = await make(), id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  await saveBook({ id, title: b.title, author: b.author, paras: b.paras, chapters: b.chapters }, { id, title: b.title, author: b.author, added: Date.now() });
+  await open(id); await listBooks();
+  if (volatile) toast('Boken kunde inte sparas och finns bara tills du stänger sidan.');
+}
+let busy = false;
+async function addFiles(files) {
+  if (!files.length || busy) return;
+  busy = true; $('pick').disabled = true; pause(); const bad = [];
+  if (!$('books').open) { $('books').showModal(); listBooks(); }
+  for (const f of files) try { msg(`Läser in ${f.name}`); await add(() => readBook(f, t => msg(t))); } catch (e) { console.warn(e); bad.push(`${f.name}: ${/[åäöÅÄÖ]|\bDet\b|\bEPUB\b/.test(e.message) ? e.message : 'Filen gick inte att läsa.'}`); }
+  busy = false; $('pick').disabled = false; msg(bad.join(' '));
+  if (!bad.length) $('books').close();
+}
+$('bookBtn').onclick = () => { pause(); msg(''); listBooks(); $('books').showModal(); };
+$('chapBtn').onclick = () => {
+  if (!B) return;
+  pause(); const c = chap();
+  $('chapList').replaceChildren(...B.ch.map((x, n) => item(x.t, '', span(((B.ch[n + 1]?.i ?? B.W.length) - x.i) / S.wpm), n === c, () => { go(x.i); $('chaps').close(); })));
+  $('chaps').showModal(); $('chapList').children[c]?.scrollIntoView({ block: 'center' });
+};
+for (const d of [$('books'), $('chaps')]) d.onclick = e => { if (e.target === d || 'close' in e.target.dataset) d.close(); };
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addFiles(f); };
+const draft = store.get('las-draft', {}); $('pTitle').value = draft.t || ''; $('pText').value = draft.x || '';
+$('pTitle').oninput = $('pText').oninput = () => store.set('las-draft', { t: $('pTitle').value, x: $('pText').value });
+$('pAdd').onclick = async () => {
+  if (!$('pText').value.trim()) return msg('Klistra in lite text först.');
+  try { await add(() => readText($('pText').value, $('pTitle').value.trim() || 'Inklistrad text')); $('pText').value = $('pTitle').value = ''; store.set('las-draft', {}); $('books').close(); } catch (e) { msg(e.message); }
+};
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); addFiles([...e.dataTransfer.files]); });
+
+// ---- Knappar och tangenter ----
+$('play').onclick = $('box').onclick = toggle; $('stop').onclick = stop;
+$('back').onclick = () => hop(-1); $('fwd').onclick = () => hop(1);
+$('slower').onclick = () => speed(-10); $('faster').onclick = () => speed(10);
+$('pos').oninput = e => { pause(); go(+e.target.value, false); }; $('pos').onchange = () => savePos(true);
+$('ctx').onclick = e => { if (e.target.dataset.i) go(+e.target.dataset.i); };
+$('lightBtn').onclick = () => showLight($('light').hidden);
+addEventListener('keydown', e => {
+  if ($('books').open || $('chaps').open || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.matches('input')) return;
+  const f = { ' ': toggle, ArrowLeft: () => hop(-1), ArrowRight: () => hop(1), ArrowUp: () => speed(10), ArrowDown: () => speed(-10), Escape: stop }[e.key];
+  if (!f || (e.key === ' ' && e.target.matches('button'))) return;
+  e.preventDefault(); f();
+});
+addEventListener('visibilitychange', () => { if (document.hidden) { pause(); savePos(true); } });
+addEventListener('pagehide', () => savePos(true));
+const ro = new ResizeObserver(() => { boxW = $('box').clientWidth; boxH = $('box').clientHeight; drawWord(); });
+ro.observe($('box'));
+document.fonts?.load('500 40px Literata').then(drawWord, () => {});
+
+drawSet(); applyLight(); ui();
+// Fristående (t.ex. GitHub Pages): spara appen för läsning utan nät
+if (navigator.serviceWorker && !window.claude && /(^|\.)(github\.io|localhost)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+(async () => { if (!await open(store.get('las-last', 'intro'))) await open('intro'); })();
+}
+</script></body></html>
