@@ -1,5 +1,5 @@
 {
-  "name": "Ordlampan", "short_name": "Ordlampan", "lang": "sv",
+  "name": "Automagic Reading", "short_name": "Automagic", "lang": "sv",
   "description": "Läs böcker ett ord i taget, i egen takt och skönt ljus.",
   "start_url": "./", "scope": "./", "display": "standalone",
   "background_color": "#b9b8bd", "theme_color": "#a9b0be",

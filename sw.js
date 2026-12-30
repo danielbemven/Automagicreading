@@ -1,5 +1,5 @@
 // Sparar appen så att den går att öppna utan nät. Nätet går först, så nya versioner syns direkt.
-const NAME = 'snabblasaren-2';
+const NAME = 'snabblasaren-3';
 const FILES = ['./', 'import.js', 'manifest.webmanifest', 'lib/jszip.min.js', 'lib/pdf.min.js', 'lib/pdf.worker.min.js', 'lib/NoSleep.min.js',
   'fonts/literata-latin-wght-normal.woff2', 'fonts/literata-latin-ext-wght-normal.woff2', 'fonts/figtree-latin-wght-normal.woff2', 'fonts/figtree-latin-ext-wght-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];

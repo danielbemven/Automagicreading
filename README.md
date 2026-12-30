@@ -1,4 +1,4 @@
-# Ordlampan
+# Automagic Reading
 
 Läs böcker ett ord i taget i en lugn ruta, med ställbart läsljus och hastighet.
 
